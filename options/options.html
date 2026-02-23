@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WhatsApp → Jira Bridge — Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="options-page">
+    <!-- Top bar -->
+    <div class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-brand">
+          <div class="topbar-logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 12l10 10 10-10L12 2z"/>
+              <path d="M12 8v8"/><path d="M8 12h8"/>
+            </svg>
+          </div>
+          <h1 class="topbar-title">WhatsApp → Jira Bridge</h1>
+          <span class="topbar-badge">Settings</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="options-content">
+      <!-- Status alert -->
+      <div id="alert" class="alert" style="display: none;">
+        <span id="alert-icon"></span>
+        <span id="alert-text"></span>
+      </div>
+
+      <!-- Jira Credentials -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon jira">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+              <path d="M12 2L2 12l10 10 10-10L12 2z"/>
+              <path d="M12 8v8"/><path d="M8 12h8"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="card-title">Jira Connection</h2>
+            <p class="card-desc">Connect to your Atlassian Jira instance</p>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label" for="jira-domain">
+              Jira Domain
+              <span class="form-hint">e.g. your-company.atlassian.net</span>
+            </label>
+            <div class="input-wrapper">
+              <span class="input-prefix">https://</span>
+              <input type="text" id="jira-domain" class="form-input has-prefix" placeholder="your-company.atlassian.net">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="jira-email">
+              Email Address
+              <span class="form-hint">Your Atlassian account email</span>
+            </label>
+            <input type="email" id="jira-email" class="form-input" placeholder="you@company.com">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="jira-token">
+              API Token
+              <span class="form-hint">
+                <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">Generate token →</a>
+              </span>
+            </label>
+            <div class="input-wrapper">
+              <input type="password" id="jira-token" class="form-input" placeholder="••••••••••••••••••••">
+              <button type="button" id="toggle-token" class="input-suffix-btn" title="Toggle visibility">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button id="btn-test" class="btn btn-secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+              <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+            Test Connection
+          </button>
+        </div>
+      </div>
+
+      <!-- Default Settings -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon defaults">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="card-title">Default Settings</h2>
+            <p class="card-desc">Pre-fill values for new tickets</p>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="default-project">Default Project Key</label>
+              <input type="text" id="default-project" class="form-input" placeholder="PROJ">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="default-issue-type">Default Issue Type</label>
+              <select id="default-issue-type" class="form-select">
+                <option value="Task">Task</option>
+                <option value="Bug">Bug</option>
+                <option value="Story">Story</option>
+                <option value="Epic">Epic</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="default-labels">Default Labels</label>
+            <input type="text" id="default-labels" class="form-input" placeholder="whatsapp, support" value="whatsapp">
+          </div>
+
+          <div class="form-group">
+            <label class="form-check-label">
+              <input type="checkbox" id="auto-reply" checked>
+              <span class="checkmark"></span>
+              <span>Auto-reply with Jira ticket ID in WhatsApp</span>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label class="form-check-label">
+              <input type="checkbox" id="auto-attach" checked>
+              <span class="checkmark"></span>
+              <span>Auto-attach images to Jira ticket</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Save -->
+      <div class="save-bar">
+        <button id="btn-save" class="btn btn-primary btn-lg">
+          Save Settings
+        </button>
+        <span id="save-status" class="save-status"></span>
+      </div>
+
+      <!-- Footer -->
+      <div class="footer">
+        <span class="footer-text">WhatsApp → Jira Bridge v1.0.0</span>
+        <span class="footer-divider">·</span>
+        <span class="footer-text">Data stored locally via Chrome Storage API</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>

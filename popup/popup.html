@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WhatsApp → Jira Bridge</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup">
+    <!-- Header -->
+    <div class="popup-header">
+      <div class="popup-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 12l10 10 10-10L12 2z"/>
+          <path d="M12 8v8"/><path d="M8 12h8"/>
+        </svg>
+      </div>
+      <div class="popup-title-block">
+        <h1 class="popup-title">WA → Jira</h1>
+        <span class="popup-version">v1.0.0</span>
+      </div>
+      <div id="status-dot" class="status-dot"></div>
+    </div>
+
+    <!-- Connection Status -->
+    <div id="connection-status" class="connection-card">
+      <div class="connection-icon">
+        <div class="spinner"></div>
+      </div>
+      <div class="connection-text">
+        <span class="connection-label">Checking connection...</span>
+        <span class="connection-detail" id="connection-detail"></span>
+      </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="stats-row" id="stats-row" style="display: none;">
+      <div class="stat-card">
+        <span class="stat-value" id="stat-created">0</span>
+        <span class="stat-label">Tickets Created</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="stat-project">—</span>
+        <span class="stat-label">Default Project</span>
+      </div>
+    </div>
+
+    <!-- Instructions -->
+    <div class="instructions">
+      <div class="instruction-step">
+        <span class="step-num">1</span>
+        <span class="step-text">Open WhatsApp Web and navigate to a chat</span>
+      </div>
+      <div class="instruction-step">
+        <span class="step-num">2</span>
+        <span class="step-text">Click the green <strong>◆</strong> button to enter selection mode</span>
+      </div>
+      <div class="instruction-step">
+        <span class="step-num">3</span>
+        <span class="step-text">Click messages to select, then click <strong>◆</strong> again</span>
+      </div>
+      <div class="instruction-step">
+        <span class="step-num">4</span>
+        <span class="step-text">Fill ticket details and create — ID auto-replies to chat</span>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="popup-actions">
+      <button id="btn-settings" class="popup-btn popup-btn-secondary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+        </svg>
+        Settings
+      </button>
+      <button id="btn-whatsapp" class="popup-btn popup-btn-primary">
+        Open WhatsApp Web
+      </button>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

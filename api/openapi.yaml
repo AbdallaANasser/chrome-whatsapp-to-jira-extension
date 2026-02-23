@@ -1,0 +1,583 @@
+openapi: 3.1.0
+info:
+  title: WhatsApp → Jira Bridge API
+  description: |
+    OpenAPI specification for the Jira REST API endpoints used by the
+    WhatsApp → Jira Bridge Chrome extension. This covers issue creation,
+    attachment uploads, project listing, and connection testing.
+
+    The extension communicates with Jira Cloud via the Atlassian REST API v3
+    using Basic Authentication (email + API token).
+  version: 1.0.0
+  contact:
+    name: WhatsApp → Jira Bridge
+  license:
+    name: MIT
+
+servers:
+  - url: https://{domain}/rest/api/3
+    description: Jira Cloud REST API v3
+    variables:
+      domain:
+        description: Your Jira Cloud domain (e.g. your-company.atlassian.net)
+        default: your-company.atlassian.net
+
+security:
+  - basicAuth: []
+
+paths:
+  /myself:
+    get:
+      operationId: getCurrentUser
+      summary: Get current user (test connection)
+      description: |
+        Returns details of the currently authenticated user.
+        Used by the extension to verify Jira credentials are valid.
+      tags:
+        - Connection
+      responses:
+        '200':
+          description: Authenticated user details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                accountId: "5b10a2844c20165700ede21g"
+                emailAddress: "user@company.com"
+                displayName: "John Doe"
+                active: true
+                timeZone: "America/New_York"
+                accountType: "atlassian"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /issue:
+    post:
+      operationId: createIssue
+      summary: Create a Jira issue from WhatsApp messages
+      description: |
+        Creates a new Jira issue with content extracted from selected
+        WhatsApp messages. The description is formatted using Atlassian
+        Document Format (ADF) containing sender info, timestamps,
+        message text, and media indicators.
+      tags:
+        - Issues
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateIssueRequest'
+            example:
+              fields:
+                project:
+                  key: "PROJ"
+                summary: "Bug reported in WhatsApp: Login not working"
+                issuetype:
+                  name: "Bug"
+                priority:
+                  name: "High"
+                labels:
+                  - "whatsapp"
+                  - "support"
+                description:
+                  version: 1
+                  type: "doc"
+                  content:
+                    - type: "heading"
+                      attrs:
+                        level: 3
+                      content:
+                        - type: "text"
+                          text: "WhatsApp Conversation Extract"
+                    - type: "paragraph"
+                      content:
+                        - type: "text"
+                          text: "Ahmed"
+                          marks:
+                            - type: "strong"
+                        - type: "text"
+                          text: " — 10:30 AM"
+                    - type: "blockquote"
+                      content:
+                        - type: "paragraph"
+                          content:
+                            - type: "text"
+                              text: "The login page throws an error after entering credentials"
+                    - type: "rule"
+      responses:
+        '201':
+          description: Issue created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedIssue'
+              example:
+                id: "10042"
+                key: "PROJ-123"
+                self: "https://your-company.atlassian.net/rest/api/3/issue/10042"
+        '400':
+          description: Invalid request (missing required fields, invalid project key, etc.)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /issue/{issueIdOrKey}/attachments:
+    post:
+      operationId: addAttachment
+      summary: Upload media attachment to a Jira issue
+      description: |
+        Uploads an image or video file captured from a WhatsApp message
+        as an attachment to the created Jira issue. Files are sent as
+        multipart form data. Requires the `X-Atlassian-Token: no-check`
+        header.
+      tags:
+        - Attachments
+      parameters:
+        - name: issueIdOrKey
+          in: path
+          required: true
+          description: The ID or key of the issue (e.g. PROJ-123)
+          schema:
+            type: string
+          example: "PROJ-123"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The file to upload (image/png, image/jpeg, video/mp4, etc.)
+      responses:
+        '200':
+          description: Attachment uploaded successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Attachment'
+              example:
+                - id: "10001"
+                  filename: "whatsapp-image-1.png"
+                  mimeType: "image/png"
+                  size: 245760
+                  content: "https://your-company.atlassian.net/rest/api/3/attachment/content/10001"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Issue not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Attachment exceeds maximum allowed size
+
+  /project/search:
+    get:
+      operationId: searchProjects
+      summary: List available Jira projects
+      description: |
+        Returns a paginated list of projects visible to the authenticated user.
+        Used by the extension to populate project selection dropdowns.
+      tags:
+        - Projects
+      parameters:
+        - name: maxResults
+          in: query
+          description: Maximum number of projects to return
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 100
+        - name: orderBy
+          in: query
+          description: Field to order results by
+          schema:
+            type: string
+            enum: [name, key, category]
+            default: name
+        - name: startAt
+          in: query
+          description: Index of the first project to return (0-based)
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSearchResult'
+              example:
+                total: 5
+                maxResults: 50
+                startAt: 0
+                values:
+                  - id: "10000"
+                    key: "PROJ"
+                    name: "Main Project"
+                    projectTypeKey: "software"
+                  - id: "10001"
+                    key: "SUP"
+                    name: "Support"
+                    projectTypeKey: "service_desk"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /project/{projectIdOrKey}:
+    get:
+      operationId: getProject
+      summary: Get project details including issue types
+      description: |
+        Returns project details including available issue types.
+        Used to populate the issue type dropdown when a project is selected.
+      tags:
+        - Projects
+      parameters:
+        - name: projectIdOrKey
+          in: path
+          required: true
+          description: The ID or key of the project
+          schema:
+            type: string
+          example: "PROJ"
+      responses:
+        '200':
+          description: Project details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Project not found
+
+  /priority:
+    get:
+      operationId: getPriorities
+      summary: List available issue priorities
+      description: |
+        Returns all available issue priorities in the Jira instance.
+        Used to populate the priority dropdown in the ticket creation form.
+      tags:
+        - Priorities
+      responses:
+        '200':
+          description: List of priorities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Priority'
+              example:
+                - id: "1"
+                  name: "Highest"
+                  iconUrl: "https://your-company.atlassian.net/images/icons/priorities/highest.svg"
+                - id: "2"
+                  name: "High"
+                - id: "3"
+                  name: "Medium"
+                - id: "4"
+                  name: "Low"
+                - id: "5"
+                  name: "Lowest"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+      description: |
+        Basic authentication using your Atlassian email and API token.
+        Format: Base64(email:api_token)
+
+        Generate an API token at:
+        https://id.atlassian.com/manage-profile/security/api-tokens
+
+  schemas:
+    User:
+      type: object
+      properties:
+        accountId:
+          type: string
+          description: Unique Atlassian account identifier
+        emailAddress:
+          type: string
+          format: email
+          description: User's email address
+        displayName:
+          type: string
+          description: User's display name
+        active:
+          type: boolean
+          description: Whether the account is active
+        timeZone:
+          type: string
+          description: User's timezone
+        accountType:
+          type: string
+          enum: [atlassian, app, customer]
+
+    CreateIssueRequest:
+      type: object
+      required:
+        - fields
+      properties:
+        fields:
+          type: object
+          required:
+            - project
+            - summary
+            - issuetype
+          properties:
+            project:
+              type: object
+              required:
+                - key
+              properties:
+                key:
+                  type: string
+                  description: Project key (e.g. PROJ)
+                  example: "PROJ"
+            summary:
+              type: string
+              description: Issue title/summary
+              maxLength: 255
+              example: "Bug reported in WhatsApp: Login not working"
+            issuetype:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  description: Issue type name
+                  enum: [Task, Bug, Story, Epic, Sub-task]
+                  example: "Bug"
+            priority:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: Priority level name
+                  enum: [Highest, High, Medium, Low, Lowest]
+                  example: "High"
+            labels:
+              type: array
+              items:
+                type: string
+              description: Labels to apply to the issue
+              example: ["whatsapp", "support"]
+            description:
+              $ref: '#/components/schemas/ADFDocument'
+
+    ADFDocument:
+      type: object
+      description: Atlassian Document Format (ADF) document
+      required:
+        - version
+        - type
+        - content
+      properties:
+        version:
+          type: integer
+          const: 1
+        type:
+          type: string
+          const: "doc"
+        content:
+          type: array
+          description: Array of top-level ADF nodes
+          items:
+            $ref: '#/components/schemas/ADFNode'
+
+    ADFNode:
+      type: object
+      description: A node in the ADF document tree
+      required:
+        - type
+      properties:
+        type:
+          type: string
+          enum:
+            - heading
+            - paragraph
+            - blockquote
+            - rule
+            - text
+          description: Node type
+        attrs:
+          type: object
+          description: Node attributes (e.g. heading level)
+          properties:
+            level:
+              type: integer
+              minimum: 1
+              maximum: 6
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ADFNode'
+        text:
+          type: string
+          description: Text content (for text nodes)
+        marks:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum: [strong, em, code, underline, strike]
+          description: Text formatting marks
+
+    CreatedIssue:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Internal issue ID
+        key:
+          type: string
+          description: Issue key (e.g. PROJ-123)
+          example: "PROJ-123"
+        self:
+          type: string
+          format: uri
+          description: API URL for this issue
+
+    Attachment:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Attachment ID
+        filename:
+          type: string
+          description: Original filename
+        mimeType:
+          type: string
+          description: MIME type of the file
+        size:
+          type: integer
+          description: File size in bytes
+        content:
+          type: string
+          format: uri
+          description: URL to download the attachment
+
+    Project:
+      type: object
+      properties:
+        id:
+          type: string
+        key:
+          type: string
+          example: "PROJ"
+        name:
+          type: string
+          example: "Main Project"
+        projectTypeKey:
+          type: string
+          enum: [software, service_desk, business]
+        issueTypes:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+                example: "Bug"
+              subtask:
+                type: boolean
+              description:
+                type: string
+
+    ProjectSearchResult:
+      type: object
+      properties:
+        total:
+          type: integer
+          description: Total number of matching projects
+        maxResults:
+          type: integer
+        startAt:
+          type: integer
+        values:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+
+    Priority:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          example: "High"
+        iconUrl:
+          type: string
+          format: uri
+
+    ErrorResponse:
+      type: object
+      properties:
+        errorMessages:
+          type: array
+          items:
+            type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+
+  responses:
+    Unauthorized:
+      description: Authentication failed — invalid email or API token
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: "Client must be authenticated to access this resource."
+
+tags:
+  - name: Connection
+    description: Test and verify Jira authentication
+  - name: Issues
+    description: Create and manage Jira issues from WhatsApp messages
+  - name: Attachments
+    description: Upload WhatsApp media (images, videos) as issue attachments
+  - name: Projects
+    description: List and query Jira projects
+  - name: Priorities
+    description: List available issue priorities
